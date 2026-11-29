@@ -6,16 +6,15 @@
 # The old sailfish-on-dontbeevil GitHub mirror the PinePhone recipe used stops at
 # orange-pi-6.7 and is not usable any more.
 #
-# megi rebases and force-pushes these branches, so a pinned SRCREV will eventually
-# stop being reachable here. Mirror the revision we pin to Herrie82/kernel-megi and
-# point MEGI_REPO at that once it is pushed:
-#
-#     git push github facc87117511221bb61410e3f92ad8579697f736:refs/heads/herrie/LuneOS-7.2
-#     MEGI_REPO = "git://github.com/Herrie82/kernel-megi.git;branch=herrie/LuneOS-7.2"
+# megi rebases and force-pushes these branches, so a pinned SRCREV stops being
+# reachable on codeberg (facc871 dropped off orange-pi-7.2 when megi pushed
+# aa7a31d on 2026-10-12). The revision we pin is therefore mirrored to
+# Herrie82/kernel-megi under herrie/LuneOS-<version>, and that is what we fetch.
 #
 # orange-pi-7.2 carries device trees for all three of our boards, so pinephone,
-# pinephonepro and pinetab2 share one tree at one SRCREV. Bumping to megi's next
-# release should be a change to MEGI_BRANCH and SRCREV_machine here and nothing else.
+# pinephonepro and pinetab2 share one tree at one SRCREV. To bump: push megi's new
+# commit to Herrie82/kernel-megi as herrie/LuneOS-<version>, then change
+# MEGI_BRANCH and SRCREV_machine here and nothing else.
 
 SECTION = "kernel"
 LICENSE = "GPL-2.0-only"
@@ -33,10 +32,10 @@ PV = "${LINUX_VERSION}-git"
 # EXTRAVERSION, so do not let the sanity check fail the build over it.
 KERNEL_VERSION_SANITY_SKIP = "1"
 
-MEGI_BRANCH ?= "orange-pi-7.2"
-MEGI_REPO ?= "git://codeberg.org/megi/linux;branch=${MEGI_BRANCH}"
+MEGI_BRANCH ?= "herrie/LuneOS-7.2"
+MEGI_REPO ?= "git://github.com/Herrie82/kernel-megi.git;branch=${MEGI_BRANCH}"
 
-# megi's orange-pi-7.2 tip as of 2026-09-03.
+# megi's orange-pi-7.2 tip as of 2026-09-03, mirrored to herrie/LuneOS-7.2.
 SRCREV_machine ?= "facc87117511221bb61410e3f92ad8579697f736"
 
 # yocto-kernel-cache: use the branch matching the kernel version rather than the
