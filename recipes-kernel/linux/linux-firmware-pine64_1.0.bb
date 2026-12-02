@@ -3,6 +3,10 @@ LICENSE = "Proprietary"
 LIC_FILES_CHKSUM = "file://${UNPACKDIR}/LICENCE.rtlwifi_firmware.txt;md5=00d06cfd3eddd5a2698948ead2ad54a5"
 
 COMPATIBLE_MACHINE = "pinephonepro|pinephone|pinetab2"
+# What it installs differs per machine (the do_install appends and pinephonepro's
+# BCM4345C5.hcd below), so it is a package per machine, not one for the tune
+# the three machines share.
+PACKAGE_ARCH = "${MACHINE_ARCH}"
 
 # wireless-regdb splits into two mutually-conflicting packages:
 #
