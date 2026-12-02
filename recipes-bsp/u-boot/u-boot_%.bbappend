@@ -97,6 +97,11 @@ SRC_URI:append:pinephonepro = " \
     file://0002-binman-use-importlib.resources-instead-of-pkg_resourc.patch \
     file://0002-cmd-tmenu-include-cli.h-for-cli_simple_run_command.patch \
 "
+# meta-raspberrypi's u-boot_2026.01.bbappend appends its Raspberry Pi 5 SD/eMMC
+# fix (8de24e226d7.patch, sdhci_brcmstb_init_2712) for every machine, not only
+# the Pis. megi-2026.04 has that code and takes the patch, but the PinePhone
+# Pro's ppp-2023.07 fork does not, and do_patch fails on it.
+SRC_URI:remove:pinephonepro = "file://8de24e226d7.patch"
 SRC_URI:append:pinetab2 = " \
     file://0002-cmd-tmenu-include-cli.h-for-cli_simple_run_command.patch \
 "
