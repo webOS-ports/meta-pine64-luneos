@@ -18,3 +18,15 @@ PACKAGECONFIG:append = " panfrost lima libclc"
 # runtime and pull LLVM into every device image, which is not what we shipped on
 # scarthgap.
 PACKAGECONFIG:append:class-native = " gallium-llvm"
+
+# pinephone, pinephonepro and pinetab2 share their target packages (DEFAULTTUNE
+# "aarch64"), webruntime included, but only while mesa's task hashes agree.
+# meta-rockchip appends "panfrost libclc" (from MALI_DRIVER) a second time on the
+# two Rockchip machines, so PACKAGECONFIG read differently on each - same drivers,
+# different hash - and the difference reached webruntime through gstreamer: each
+# machine compiled webruntime itself (luneos-ci jobs 18519272787, 18532230205,
+# 18532230206). Sorted and without duplicates it is one value for all three.
+python () {
+    if d.getVar('MACHINE') in ('pinephone', 'pinephonepro', 'pinetab2'):
+        d.setVar('PACKAGECONFIG', ' '.join(sorted(set((d.getVar('PACKAGECONFIG') or '').split()))))
+}
