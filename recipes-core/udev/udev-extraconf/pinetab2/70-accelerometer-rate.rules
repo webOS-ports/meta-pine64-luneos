@@ -1,0 +1,6 @@
+# The sc7a20 accelerometer starts at its slowest rate, 1 Hz, and sensorfwd
+# polls its raw values without ever setting a rate, so it mostly read stale
+# values and the compositor saw 3-8 s without a sample: rotation was flaky.
+# 25 Hz, well above sensorfwd's 200 ms (5 Hz) poll, is the rate that was
+# tested; every poll then sees a fresh value.
+ACTION=="add", SUBSYSTEM=="iio", ATTR{name}=="sc7a20", ATTR{sampling_frequency}="25"
