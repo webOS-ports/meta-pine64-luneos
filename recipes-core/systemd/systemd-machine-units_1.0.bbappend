@@ -24,6 +24,12 @@ do_install:append:pinetab2() {
     install -d ${D}${systemd_unitdir}/system/scripts
     install -m 0755 ${UNPACKDIR}/persist-wifi-mac-addr.sh ${D}${systemd_unitdir}/system/scripts
     install -m 0755 ${UNPACKDIR}/hciattach.sh ${D}${systemd_unitdir}/system/scripts
+
+    # Where the two scripts keep the WLAN MAC and the BT address. On Halium
+    # android-system ships /persist as a partition's mount point; here it is a
+    # directory the mainline initramfs binds from the luneos-data partition,
+    # since a read-only rootfs cannot create it, or write to it, at boot.
+    install -d -m 0755 ${D}/persist
 }
 
 SYSTEMD_SERVICE:${PN}:pinetab2 = " \
@@ -34,6 +40,7 @@ SYSTEMD_SERVICE:${PN}:pinetab2 = " \
 
 FILES:${PN}:pinetab2 += " \
     ${systemd_unitdir}/system/scripts \
+    /persist \
 "
 
 # PinePhone: no login on the UART unless LUNEOS_DEBUG_ACCESS = "1" (see
