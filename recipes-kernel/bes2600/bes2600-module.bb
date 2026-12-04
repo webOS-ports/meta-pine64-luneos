@@ -15,7 +15,12 @@ inherit module
 #
 # The old 0001-Fix-build-with-Linux-6.6.9.patch is gone; bes2600_compat.h replaces it.
 PV = "0.6.9+git"
-SRCREV = "5831b060690da614d971b5c6a45633a373d21c07"
+# The commit hash is part of the package version and sorts by its leading
+# digits ("8c14..." counts as 8, "5831..." as 5831), so an SRCREV bump can go
+# backwards in a feed. With no PR server to count the commits, the epoch made
+# 8c14fe8 sort above 5831b06.
+PE = "1"
+SRCREV = "8c14fe87c0af5f1dc1fd05369b0dced90c26de85"
 
 FILESEXTRAPATHS:prepend := "${THISDIR}/${PN}:"
 
