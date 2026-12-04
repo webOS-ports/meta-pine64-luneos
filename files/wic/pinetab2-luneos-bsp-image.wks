@@ -24,5 +24,9 @@ part loader2    --offset 8192   --fixed-size 4096K            --source rawcopy  
 part atf        --offset 12288  --fixed-size 4096K
 part /boot      --offset 16384  --size       114688K --active --source bootimg-partition --fstype=vfat --label boot --use-uuid --sourceparams="loader=u-boot"
 part /                                                        --source rootfs            --fstype=ext4 --label luneos-rootfs --use-uuid
+# Everything that changes - /var, /home, the user's files, apps - lives here and
+# the rootfs is mounted read-only (initramfs-scripts-simple). It has to be the
+# last partition: the initramfs grows it to the end of the disk on first boot.
+part            --fstype=ext4 --size 512M --label luneos-data --use-uuid
 
 bootloader --ptable gpt --configfile="pinetab2-boot.conf"
