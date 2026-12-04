@@ -50,6 +50,7 @@ SRC_URI = " \
     file://luneos-crypto.cfg \
     file://luneos-squashfs.cfg \
     file://luneos-waydroid-anbox.cfg \
+    file://luneos-netfilter.cfg \
     file://luneos-yama.cfg \
 "
 
