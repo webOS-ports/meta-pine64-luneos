@@ -157,7 +157,7 @@ state.PinePhonePro {
 	control.13 {
 		iface MIXER
 		name 'IN1 Boost'
-		value 0
+		value 8
 		comment {
 			access 'read write'
 			type INTEGER
@@ -171,7 +171,7 @@ state.PinePhonePro {
 	control.14 {
 		iface MIXER
 		name 'IN2 Boost'
-		value 0
+		value 1
 		comment {
 			access 'read write'
 			type INTEGER
@@ -412,8 +412,8 @@ state.PinePhonePro {
 	control.32 {
 		iface MIXER
 		name 'Mono ADC Capture Switch'
-		value.0 false
-		value.1 false
+		value.0 true
+		value.1 true
 		comment {
 			access 'read write'
 			type BOOLEAN
@@ -572,7 +572,7 @@ state.PinePhonePro {
 	control.44 {
 		iface MIXER
 		name 'RECMIXL BST2 Switch'
-		value false
+		value true
 		comment {
 			access 'read write'
 			type BOOLEAN
@@ -632,7 +632,7 @@ state.PinePhonePro {
 	control.50 {
 		iface MIXER
 		name 'RECMIXR BST2 Switch'
-		value false
+		value true
 		comment {
 			access 'read write'
 			type BOOLEAN
@@ -767,7 +767,7 @@ state.PinePhonePro {
 	control.62 {
 		iface MIXER
 		name 'Stereo ADC MIXR ADC2 Switch'
-		value false
+		value true
 		comment {
 			access 'read write'
 			type BOOLEAN
@@ -807,7 +807,7 @@ state.PinePhonePro {
 	control.66 {
 		iface MIXER
 		name 'Mono ADC MIXR ADC2 Switch'
-		value false
+		value true
 		comment {
 			access 'read write'
 			type BOOLEAN

@@ -59,6 +59,17 @@ PACKAGE_ARCH = "${MACHINE_ARCH}"
 #
 # pinephonepro/asound.state was captured with alsactl from this device with the
 # loudspeaker confirmed working.
+#
+# That capture had the microphone path off: every ADC mixer input switch false,
+# so pcm_input recorded digital zeros and a call sent silence. Its capture
+# controls now carry what the board's own UCM profile sets
+# (ucm2/Rockchip/rk3399/PinePhonePro/HiFi.conf, the verb and its "Mic" device):
+# RECMIX BST2 on, IN1/IN2 Boost 8/1, Mono ADC Capture on, and ADC2 into the
+# stereo and mono ADC mixers - right channel only. The left one carried nothing
+# but broadband noise at -22 dBFS, which a mono downmix would have put into
+# every call. Measured on device (5 Dec 2026): a 1 kHz tone from the
+# loudspeaker reads -22 dBFS on the right channel through PulseAudio, the left
+# is silent, and a VoWiFi call carried audio both ways. Playback is unchanged.
 
 # umi owns /etc/asound.conf - it is the one that matters, routing the default
 # pcm at PulseAudio and defining the PseudoMixer softvol slaves. alsa-state's
