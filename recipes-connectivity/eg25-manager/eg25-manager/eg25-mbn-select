@@ -1,0 +1,119 @@
+#!/bin/sh
+# Pick the EG25's carrier configuration (MBN) by the SIM's network, for VoLTE.
+#
+# The EG25 does VoLTE itself, but only with the MBN profile its IMS client
+# needs for the operator. "AutoSel",1 lets the modem pick that profile from the
+# SIM's ICCID, and its table (firmware EG25GGBR07A08M2G_01.002.01.002) knows
+# only the operators it lists: AT&T, Verizon, Sprint, T-Mobile US, Telus,
+# SoftBank, Deutsche Telekom, Reliance, Telefonica DE/ES, the Chinese three,
+# Telstra, KDDI, Docomo, SKT and KT. Everything else gets ROW_Generic_3GPP,
+# whose IMS does not come up: measured with an Odido SIM (204/16) on
+# 5 Dec 2026, +QCFG: "ims",1,0 on ROW_Generic_3GPP and "ims",1,1 with a VoLTE
+# call carried over LTE on Commercial-DT.
+#
+# So: look the SIM's MCC/MNC up in /etc/eg25-mbn.conf. A match selects that
+# profile by hand (AutoSel 0); no match leaves the choice to the modem
+# (AutoSel 1). The modem only applies a newly selected profile when it
+# restarts, so it is restarted - once, and only when the active profile is not
+# already the right one.
+
+CONF="${EG25_MBN_CONF:-/etc/eg25-mbn.conf}"
+PORT="${EG25_AT_PORT:-/dev/ttyUSB2}"
+
+log() { echo "eg25-mbn-select: $*"; }
+
+# One AT command, its answer up to the final result code, or nothing after
+# 10 s of silence. Not atinout: on this modem it never returned.
+#
+# The port is opened only while it is a character device. During a modem
+# restart its node disappears, and a redirection to the missing path would
+# create a regular file under /dev that hides the real port when udev brings
+# it back - which then needed a mknod by hand (seen 5 Dec 2026).
+at() {
+    [ -c "$PORT" ] || return 1
+    stty -F "$PORT" 115200 raw -echo 2>/dev/null
+    exec 3<>"$PORT" || return 1
+    printf '%s\r' "$1" >&3
+    _quiet=0
+    while [ $_quiet -lt 10 ]; do
+        # busybox ash has read -t.
+        # shellcheck disable=SC3045
+        if IFS= read -t 1 -r _line <&3; then
+            _line=$(printf '%s' "$_line" | tr -d '\r')
+            [ -n "$_line" ] && echo "$_line"
+            case "$_line" in
+                OK|ERROR|+CME\ ERROR*) break ;;
+            esac
+        else
+            _quiet=$((_quiet + 1))
+        fi
+    done
+    exec 3>&-
+}
+
+# The SIM's MCC and MNC from oFono, waiting for the SIM to be read.
+sim_plmn() {
+    _i=0
+    while [ $_i -lt 60 ]; do
+        _modem=$(dbus-send --system --print-reply --dest=org.ofono / \
+                     org.ofono.Manager.GetModems 2>/dev/null |
+                 sed -n 's/.*object path "\([^"]*\)".*/\1/p' | head -n 1)
+        if [ -n "$_modem" ]; then
+            _props=$(dbus-send --system --print-reply --dest=org.ofono "$_modem" \
+                         org.ofono.SimManager.GetProperties 2>/dev/null)
+            _mcc=$(echo "$_props" | grep -A1 '"MobileCountryCode"' |
+                   sed -n 's/.*string "\([0-9]*\)".*/\1/p' | tail -n 1)
+            _mnc=$(echo "$_props" | grep -A1 '"MobileNetworkCode"' |
+                   sed -n 's/.*string "\([0-9]*\)".*/\1/p' | tail -n 1)
+            if [ -n "$_mcc" ] && [ -n "$_mnc" ]; then
+                echo "$_mcc$_mnc"
+                return 0
+            fi
+        fi
+        sleep 2
+        _i=$((_i + 1))
+    done
+    return 1
+}
+
+if ! plmn=$(sim_plmn); then
+    log "no SIM network from oFono after 120 s, leaving the modem as it is"
+    exit 0
+fi
+
+want=""
+if [ -r "$CONF" ]; then
+    want=$(awk -v p="$plmn" '$1 == p { $1 = ""; sub(/^ +/, ""); print; exit }' "$CONF")
+fi
+
+list=$(at 'AT+QMBNCFG="list"')
+autosel=$(at 'AT+QMBNCFG="autosel"' | sed -n 's/.*"AutoSel",\([01]\).*/\1/p')
+
+if [ -z "$list" ]; then
+    log "no answer from the modem on $PORT, leaving it as it is"
+    exit 0
+fi
+
+if [ -z "$want" ]; then
+    log "SIM network $plmn is not in $CONF: the modem chooses (AutoSel 1)"
+    [ "$autosel" = "1" ] || at 'AT+QMBNCFG="AutoSel",1' > /dev/null
+    exit 0
+fi
+
+# +QMBNCFG: "List",<index>,<selected>,<activated>,"<name>",...
+if ! echo "$list" | grep -q "^+QMBNCFG: \"List\",[0-9]*,[01],[01],\"$want\","; then
+    log "SIM network $plmn wants \"$want\", which this modem does not have"
+    exit 0
+fi
+
+[ "$autosel" = "0" ] || at 'AT+QMBNCFG="AutoSel",0' > /dev/null
+
+if echo "$list" | grep -q "^+QMBNCFG: \"List\",[0-9]*,1,1,\"$want\","; then
+    log "SIM network $plmn: \"$want\" is already active"
+    exit 0
+fi
+
+log "SIM network $plmn: selecting \"$want\" and restarting the modem to apply it"
+at "AT+QMBNCFG=\"Select\",\"$want\"" > /dev/null
+at 'AT+CFUN=1,1' > /dev/null
+exit 0

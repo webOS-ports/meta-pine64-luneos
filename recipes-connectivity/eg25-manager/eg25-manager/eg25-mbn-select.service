@@ -1,0 +1,11 @@
+[Unit]
+Description=Select the EG25 carrier configuration for the SIM's network
+After=eg25-manager.service ofono.service
+Wants=ofono.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/eg25-mbn-select
+
+[Install]
+WantedBy=multi-user.target
