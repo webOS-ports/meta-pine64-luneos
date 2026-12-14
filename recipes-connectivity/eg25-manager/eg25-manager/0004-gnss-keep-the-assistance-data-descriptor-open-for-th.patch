@@ -27,7 +27,7 @@ before moving on rather than after, so the file is complete when step 3
 measures it, and only fclose() a stream that was opened.
 
 Signed-off-by: Herman van Hazendonk <github.com@herrie.org>
-Upstream-Status: Pending
+Upstream-Status: Submitted [https://gitlab.com/mobian1/eg25-manager/-/merge_requests/66]
 ---
  src/gnss.c | 33 ++++++++++++++++++++++++++-------
  1 file changed, 26 insertions(+), 7 deletions(-)

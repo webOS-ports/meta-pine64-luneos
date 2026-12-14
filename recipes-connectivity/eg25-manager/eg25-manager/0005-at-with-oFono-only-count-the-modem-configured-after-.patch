@@ -31,7 +31,7 @@ EG25_STATE_ACQUIRED, the state modem_added_cb() sets right before it
 starts the sequence, as the ModemManager branch already does.
 
 Signed-off-by: Herman van Hazendonk <github.com@herrie.org>
-Upstream-Status: Pending
+Upstream-Status: Submitted [https://gitlab.com/mobian1/eg25-manager/-/merge_requests/67]
 ---
  src/at.c | 8 +++++++-
  1 file changed, 7 insertions(+), 1 deletion(-)

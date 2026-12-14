@@ -46,7 +46,7 @@ device:
     ofonod: create_rilmodem: ofono_modem_register returned: -19
 
 Signed-off-by: Herman van Hazendonk <github.com@herrie.org>
-Upstream-Status: Pending
+Upstream-Status: Submitted [https://gitlab.com/mobian1/eg25-manager/-/merge_requests/65]
 ---
  src/toml.c | 10 +++++-----
  1 file changed, 5 insertions(+), 5 deletions(-)
