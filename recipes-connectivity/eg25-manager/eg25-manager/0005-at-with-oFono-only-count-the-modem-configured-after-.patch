@@ -1,0 +1,57 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Herman van Hazendonk <github.com@herrie.org>
+Date: Sun, 13 Dec 2026 20:07:18 +0100
+Subject: [PATCH] at: with oFono, only count the modem configured after the
+ configure sequence
+
+With oFono the [at] configure sequence never runs. at_send_command()
+marks the modem EG25_STATE_CONFIGURED whenever the command queue is
+empty while the state is below that and the modem interface is not
+ModemManager. At start-up the queue drains after the URCs the modem
+sends as it comes up (RDY, +CPIN, +QUSIM, +CFUN, ...), before oFono has
+reported the modem, while modem_iface is still MODEM_IFACE_NONE, so
+the state jumps to CONFIGURED there. When oFono then reports it,
+modem_added_cb() sees CONFIGURED and skips modem_configure().
+
+On a PinePhone Pro running oFono none of the configure commands was
+ever sent, on any boot in the journal. Most of those settings are kept
+by the modem and were right already, but QGPSXTRA was 0, so the XTRA
+upload that follows ends in
+
+    AT+QGPSXTRATIME=0,"2026/12/13,19:01:15"
+    +CME ERROR: 509
+    AT+QGPSXTRADATA="RAM:xtra3grc_24h.bin"
+    +CME ERROR: 509
+
+and GNSS never gets assistance data. QSCLK=1 and the gnssconfig,
+beidounmeatype and plane GNSS settings were not applied either.
+
+Mark the modem configured on an empty queue only in
+EG25_STATE_ACQUIRED, the state modem_added_cb() sets right before it
+starts the sequence, as the ModemManager branch already does.
+
+Signed-off-by: Herman van Hazendonk <github.com@herrie.org>
+Upstream-Status: Pending
+---
+ src/at.c | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/src/at.c b/src/at.c
+index 5d90158..233c5c7 100644
+--- a/src/at.c
++++ b/src/at.c
+@@ -146,7 +146,13 @@ gboolean at_send_command(struct EG25Manager *manager)
+                         manager->modem_state = EG25_STATE_CONFIGURED;
+                 }
+ #endif
+-            } else {
++            } else if (manager->modem_state == EG25_STATE_ACQUIRED) {
++                /*
++                 * Only once oFono has reported the modem and the configure
++                 * sequence it started has run. Before that the queue also
++                 * drains, after the start-up URCs, and taking that as
++                 * configured made modem_added_cb skip the sequence.
++                 */
+                 manager->modem_state = EG25_STATE_CONFIGURED;
+             }
+         } else if (manager->modem_state == EG25_STATE_SUSPENDING) {

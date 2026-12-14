@@ -1,0 +1,96 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Herman van Hazendonk <github.com@herrie.org>
+Date: Sun, 13 Dec 2026 19:49:19 +0100
+Subject: [PATCH] gnss: keep the assistance data descriptor open for the upload
+
+Since f978b77 ("src: fix issues reported by clang-tidy") the XTRA
+upload has never reached the modem:
+
+    GNSS assistance upload step (1/7): fetching assistance data
+    Fetching GNSS assistance data from https://xtrapath4.izatcloud.net/xtra3grc_24h.bin was successful
+    GNSS assistance upload step (2/7): disabling GNSS engine through AT+QGPS
+    GNSS assistance upload step (3/7): initiating upload
+    gnss: unable to read size of xtra data file: Bad file descriptor
+
+fetch_assistance_data() wraps gnss_assistance_fd in a stdio stream for
+curl. That commit added fclose() on the stream at the end of the
+function, and fclose() closes the descriptor under it. The next step
+only queues an AT command, so by the time step 3 runs on its answer
+and measures the file with lseek(), the descriptor is gone. The upload
+stops there, and since GNSS was switched off in step 2 and is only
+switched back on in the last step, a running GNSS session is left off
+as well.
+
+Give the stream a dup() of the descriptor, so that closing it leaves
+gnss_assistance_fd to the steps that need it. Close (and so flush) it
+before moving on rather than after, so the file is complete when step 3
+measures it, and only fclose() a stream that was opened.
+
+Signed-off-by: Herman van Hazendonk <github.com@herrie.org>
+Upstream-Status: Pending
+---
+ src/gnss.c | 33 ++++++++++++++++++++++++++-------
+ 1 file changed, 26 insertions(+), 7 deletions(-)
+
+diff --git a/src/gnss.c b/src/gnss.c
+index ae2fd11..c27914c 100644
+--- a/src/gnss.c
++++ b/src/gnss.c
+@@ -199,13 +199,25 @@ static void fetch_assistance_data(struct EG25Manager *manager)
+     CURL             *curl = NULL;
+     g_autofree gchar *url = NULL;
+     FILE             *tmp_file = NULL;
++    int               tmp_fd;
+     gchar             errbuf[CURL_ERROR_SIZE];
+     errbuf[0] = 0;
+ 
+-    /* Fetch assistance data with curl */
+-    tmp_file = fdopen(manager->gnss_assistance_fd, "wb+");
++    /*
++     * Fetch assistance data with curl. The stream gets its own descriptor:
++     * gnss_assistance_fd must outlive this function, because the upload
++     * steps read the file through it later, after AT commands that complete
++     * asynchronously.
++     */
++    tmp_fd = dup(manager->gnss_assistance_fd);
++    if (tmp_fd < 0) {
++        g_critical("Unable to duplicate assistance data file descriptor: %s", g_strerror(errno));
++        goto bail;
++    }
++    tmp_file = fdopen(tmp_fd, "wb+");
+     if (tmp_file == NULL) {
+         g_critical("Unable to open file to save assistance data: %s", g_strerror(errno));
++        close(tmp_fd);
+         goto bail;
+     }
+ 
+@@ -246,17 +258,24 @@ static void fetch_assistance_data(struct EG25Manager *manager)
+ 
+     g_message("Fetching GNSS assistance data from %s was successful", url);
+ 
++    /* The data must be in the file before a later step measures it */
++    if (fclose(tmp_file) != 0) {
++        tmp_file = NULL;
++        g_critical("Unable to write assistance data: %s", g_strerror(errno));
++        goto bail;
++    }
++    tmp_file = NULL;
++    curl_easy_cleanup(curl);
++
+     /* Go to the next step */
+     manager->gnss_assistance_step++;
+     gnss_step(manager);
+-
+-    goto cleanup;
++    return;
+ 
+ bail:
+     manager->gnss_assistance_step = EG25_GNSS_STEP_LAST;
+-cleanup:
+-    fflush(tmp_file);
+-    fclose(tmp_file);
++    if (tmp_file != NULL)
++        fclose(tmp_file);
+     if (curl != NULL)
+         curl_easy_cleanup(curl);
+ }

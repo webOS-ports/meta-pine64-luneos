@@ -9,12 +9,15 @@ RDEPENDS:${PN} = "atinout"
 inherit meson systemd pkgconfig
 
 PV = "0.5.2+git"
+PR = "r2"
 
 SRCREV = "2d8a19bfd7a4575489f1cb5adab042ad49ffec88"
 SRC_URI = " \
     git://gitlab.com/mobian1/devices/eg25-manager.git;protocol=https;branch=master \
     file://0001-Fix-udev-dir-for-LuneOS.patch \
     file://0003-toml-let-expand-make-the-first-allocation.patch \
+    file://0004-gnss-keep-the-assistance-data-descriptor-open-for-th.patch \
+    file://0005-at-with-oFono-only-count-the-modem-configured-after-.patch \
     file://eg25-manager.service \
     file://eg25-mbn-select \
     file://eg25-mbn-select.service \
